@@ -1,0 +1,44 @@
+[
+  {
+    "question": "What is the capital and how many people live there?",
+    "textLabel": "Capital",
+    "guessLabel": "Population",
+    "german": { "text": "Berlin", "guess": 3700000 },
+    "italian": { "text": "Rome", "accepted": ["Roma", "Rom"], "guess": 2750000 }
+  },
+  {
+    "question": "What is the highest mountain and how high is it?",
+    "textLabel": "Mountain",
+    "guessLabel": "Height in metres",
+    "german": { "text": "Zugspitze", "guess": 2962 },
+    "italian": { "text": "Mont Blanc", "accepted": ["Monte Bianco", "Montblanc"], "guess": 4806 }
+  },
+  {
+    "question": "Which river has the longest stretch inside the country, and how long is that stretch?",
+    "textLabel": "River",
+    "guessLabel": "Length in kilometres",
+    "german": { "text": "Rhine", "accepted": ["Rhein", "The Rhine", "Reno"], "guess": 865 },
+    "italian": { "text": "Po", "accepted": ["The Po"], "guess": 652 }
+  },
+  {
+    "question": "What is the largest lake on the country's territory or border, and how big is its surface?",
+    "textLabel": "Lake",
+    "guessLabel": "Area in km²",
+    "german": { "text": "Lake Constance", "accepted": ["Constance", "Bodensee"], "guess": 536 },
+    "italian": { "text": "Lake Garda", "accepted": ["Garda", "Gardasee", "Lago di Garda"], "guess": 370 }
+  },
+  {
+    "question": "Which city hosted the country's first Summer Olympics after 1945, and how many nations took part?",
+    "textLabel": "City",
+    "guessLabel": "Number of nations",
+    "german": { "text": "Munich", "accepted": ["München", "Muenchen", "Monaco di Baviera"], "guess": 121 },
+    "italian": { "text": "Rome", "accepted": ["Roma", "Rom"], "guess": 83 }
+  },
+  {
+    "question": "Who captained the World Cup winners (Germany 2014, Italy 2006), and how many goals did the team score in the tournament?",
+    "textLabel": "Captain",
+    "guessLabel": "Goals scored",
+    "german": { "text": "Philipp Lahm", "accepted": ["Lahm", "Philip Lahm"], "guess": 18 },
+    "italian": { "text": "Fabio Cannavaro", "accepted": ["Cannavaro"], "guess": 12 }
+  }
+]
