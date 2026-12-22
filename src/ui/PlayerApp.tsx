@@ -3,7 +3,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -111,9 +110,6 @@ function JoinForm({ session, linkCode, joining, error }: JoinFormProps) {
           </Button>
         </Stack>
       </Panel>
-      <Typography color="textSecondary">
-        Running the quiz yourself? <Link href="#/moderator">Open the moderator view</Link>
-      </Typography>
     </Page>
   );
 }
