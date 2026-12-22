@@ -1,4 +1,4 @@
-# Germany vs. Italy Quiz
+# Baecon Quizz
 
 A quiz for a moderator and their friends. Every question has a German and an Italian answer, each with a text part and a number to guess.
 

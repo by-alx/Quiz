@@ -53,7 +53,7 @@ export function Page({ children, status, wide }: PageProps) {
             sx={{ minHeight: 56, alignItems: 'center', justifyContent: 'space-between' }}
           >
             <Typography component="span" noWrap sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-              Germany vs. Italy
+              Baecon Quizz
             </Typography>
             {status}
           </Stack>
