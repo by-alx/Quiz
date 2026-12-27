@@ -1,4 +1,4 @@
-import { emptyAnswers, roundRows, standings } from './scoring';
+import { emptyAnswers, gameHistory, roundRows, standings } from './scoring';
 import type { Answers, Country, GameState, PlayerView, Question } from './types';
 
 export const MAX_NAME_LENGTH = 24;
@@ -124,6 +124,7 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
       state.phase === 'results' && question
         ? { question, rows: roundRows(state, state.round) }
         : null,
+    history: gameHistory(state),
     standings: standings(state),
   };
 }

@@ -5,6 +5,7 @@ import {
   type CountryScore,
   type GameState,
   type Question,
+  type RoundResult,
   type RoundRow,
   type Standing,
 } from './types';
@@ -100,6 +101,26 @@ export function roundRows(state: GameState, round: number): RoundRow[] {
       0,
     );
     return { playerId: player.id, name: player.name, answers, score, points };
+  });
+}
+
+/** Every round with all answers, for the overview after the last round. */
+export function gameHistory(state: GameState): RoundResult[] {
+  if (state.phase !== 'finished') return [];
+  return state.questions.map((question, round) => ({ question, rows: roundRows(state, round) }));
+}
+
+/** Each player's total after every round, starting at 0 before the first. */
+export function pointsDevelopment(
+  history: RoundResult[],
+): { playerId: string; name: string; totals: number[] }[] {
+  return (history[0]?.rows ?? []).map(({ playerId, name }) => {
+    const totals = [0];
+    for (const { rows } of history) {
+      const points = rows.find((row) => row.playerId === playerId)?.points ?? 0;
+      totals.push(totals.at(-1)! + points);
+    }
+    return { playerId, name, totals };
   });
 }
 

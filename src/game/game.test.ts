@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import bundled from '../questions.json';
 import * as engine from './engine';
 import { parseQuestions, parseQuestionsFile } from './questions';
-import { isTextCorrect, parseGuess, roundRows, standings } from './scoring';
+import {
+  gameHistory,
+  isTextCorrect,
+  parseGuess,
+  pointsDevelopment,
+  roundRows,
+  standings,
+} from './scoring';
 import type { Answers, GameState, Question } from './types';
 
 const question: Question = {
@@ -88,7 +95,10 @@ describe('game', () => {
     const state = gameWith('Anna', 'Ben');
     const sent = JSON.stringify(engine.viewFor(state, 'Anna'));
     expect(sent).not.toMatch(/Berlin|3700000|t-Ben|t-Anna/);
-    expect(engine.viewFor(engine.endRound(state), 'Anna').results?.question).toEqual(question);
+    const ended = engine.viewFor(engine.endRound(state), 'Anna');
+    expect(ended.results?.question).toEqual(question);
+    // Later questions stay secret until the game is over.
+    expect(ended.history).toEqual([]);
   });
 
   it('recalculates points when the moderator overrides an answer', () => {
@@ -117,6 +127,30 @@ describe('game', () => {
       ['Cem', 0, 3],
     ]);
     expect(standings(engine.restart(state)).every((s) => s.total === 0)).toBe(true);
+  });
+});
+
+describe('final overview', () => {
+  it('has all answers and the running totals, including moderator decisions', () => {
+    let state = gameWith('Anna', 'Ben');
+    state = engine.saveAnswers(state, 'Anna', 0, answers('Berlln', '3700000'), true);
+    state = engine.overrideText(engine.endRound(state), 'Anna', 'german', true);
+    state = engine.nextRound(state);
+    state = engine.saveAnswers(state, 'Ben', 1, answers('Berlin', '', 'Roma'), true);
+    state = engine.nextRound(engine.endRound(state));
+
+    const history = gameHistory(state);
+    expect(history).toHaveLength(2);
+    expect(history[0]!.rows[0]!.answers.german.text).toBe('Berlln');
+    expect(engine.viewFor(state, 'Ben').history).toEqual(history);
+    const development = pointsDevelopment(history);
+    expect(development.map((p) => p.totals)).toEqual([
+      [0, 4, 4],
+      [0, 0, 6],
+    ]);
+    for (const { name, total } of standings(state)) {
+      expect(development.find((p) => p.name === name)!.totals.at(-1)).toBe(total);
+    }
   });
 });
 

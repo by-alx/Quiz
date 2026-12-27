@@ -18,12 +18,13 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useState, type ChangeEvent, type ReactNode } from 'react';
 import * as engine from '../game/engine';
 import { parseQuestionsFile } from '../game/questions';
-import { emptyAnswers, roundRows, standings } from '../game/scoring';
+import { emptyAnswers, gameHistory, roundRows, standings } from '../game/scoring';
 import type { Player } from '../game/types';
 import { HostSession } from '../net/host';
 import { joinUrl } from '../net/peer';
 import { useStore } from '../net/store';
 import { Page, Panel, RoundChip, formatPoints } from './common';
+import { Overview } from './Overview';
 import { CorrectAnswers, PlayerAnswers, Standings, Winner } from './Results';
 
 export function ModeratorApp() {
@@ -164,6 +165,7 @@ function Moderator({ session, onClose }: { session: HostSession; onClose: () => 
           >
             Play again with the same players
           </Button>
+          <Overview history={gameHistory(state)} />
         </>
       )}
 

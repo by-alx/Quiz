@@ -45,10 +45,10 @@ interface CellProps {
   value: string;
   /** Undefined while the round is still running. */
   won?: boolean;
-  points: number;
+  points?: number;
 }
 
-function AnswerCell({ label, value, won, points }: CellProps) {
+export function AnswerCell({ label, value, won, points }: CellProps) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="body2" color="textSecondary">

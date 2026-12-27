@@ -14,6 +14,7 @@ import { CODE_LENGTH, cleanCode } from '../net/peer';
 import { PlayerSession } from '../net/player';
 import { useStore } from '../net/store';
 import { CountryLabel, Page, Panel, RoundChip, formatNumber, formatPoints } from './common';
+import { Overview } from './Overview';
 import { CorrectAnswers, PlayerAnswers, Standings, Winner } from './Results';
 
 const DRAFT_DELAY_MS = 250;
@@ -179,6 +180,7 @@ function Game({ session, view, connected }: GameProps) {
         <>
           <Winner standings={view.standings} />
           <Standings standings={view.standings} title="Final ranking" youId={view.you.id} />
+          <Overview history={view.history} youId={view.you.id} />
         </>
       );
   }

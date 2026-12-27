@@ -1,4 +1,4 @@
-# Baecon Quizz
+# Baecon Quiz
 
 A quiz for a moderator and their friends. Every question has a German and an Italian answer, each with a text part and a number to guess.
 
@@ -10,7 +10,7 @@ A quiz for a moderator and their friends. Every question has a German and an Ita
 1. The moderator opens `#/moderator`, creates a game and shares the QR code, link or game code.
 2. Players join with their name.
 3. The moderator starts the quiz, watches the answers come in and ends each round.
-4. Everyone sees the correct answers and the points. After the last round, the winner is shown.
+4. Everyone sees the correct answers and the points. After the last round, the winner is shown, followed by a chart of how the points developed and an overview of all answers.
 
 On the results screen, the moderator can mark a text answer as correct or wrong, for example to accept a typo.
 

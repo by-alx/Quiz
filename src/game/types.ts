@@ -70,6 +70,12 @@ export interface Standing {
   rank: number;
 }
 
+/** The question of a finished round with everyone's answers and points. */
+export interface RoundResult {
+  question: Question;
+  rows: RoundRow[];
+}
+
 /** What one player is allowed to see. Correct answers appear only after the round. */
 export interface PlayerView {
   phase: Phase;
@@ -78,6 +84,8 @@ export interface PlayerView {
   you: { id: string; name: string } & Submission;
   players: { id: string; name: string; submitted: boolean }[];
   question: Pick<Question, 'question' | 'textLabel' | 'guessLabel'> | null;
-  results: { question: Question; rows: RoundRow[] } | null;
+  results: RoundResult | null;
+  /** All rounds in order. Empty until the game is over. */
+  history: RoundResult[];
   standings: Standing[];
 }
