@@ -13,6 +13,8 @@ import { COUNTRIES, type Answers, type Country, type PlayerView } from '../game/
 import { CODE_LENGTH, cleanCode } from '../net/peer';
 import { PlayerSession } from '../net/player';
 import { useStore } from '../net/store';
+import { Board } from './Board';
+import { ConfirmDialog } from './ConfirmDialog';
 import { CountryLabel, Page, Panel, RoundChip, formatNumber, formatPoints } from './common';
 import { Overview } from './Overview';
 import { CorrectAnswers, PlayerAnswers, Standings, Winner } from './Results';
@@ -21,7 +23,7 @@ const DRAFT_DELAY_MS = 250;
 
 export function PlayerApp({ linkCode }: { linkCode: string }) {
   const [session] = useState(() => new PlayerSession(linkCode));
-  const { status, connected, error, view } = useStore(session);
+  const { status, connected, error, view, spectating } = useStore(session);
 
   if (status === 'idle' || status === 'joining') {
     return <JoinForm session={session} linkCode={linkCode} joining={status === 'joining'} error={error} />;
@@ -34,6 +36,21 @@ export function PlayerApp({ linkCode }: { linkCode: string }) {
         <Button variant="contained" size="large" onClick={session.resume}>
           Play in this tab
         </Button>
+      </Page>
+    );
+  }
+  if (spectating) {
+    return (
+      <Page
+        wide
+        status={
+          <Typography component="span" noWrap>
+            {spectating.name} (spectator)
+          </Typography>
+        }
+      >
+        {!connected && <Alert severity="warning">Connection lost. Reconnecting…</Alert>}
+        <Board board={spectating.board} code={spectating.code} />
       </Page>
     );
   }
@@ -62,7 +79,36 @@ export function PlayerApp({ linkCode }: { linkCode: string }) {
         <Alert severity="warning">Connection lost. Reconnecting… You can keep typing.</Alert>
       )}
       <Game session={session} view={view} connected={connected} />
+      {view.phase !== 'finished' && (
+        <SpectatorSwitch session={session} view={view} connected={connected} />
+      )}
     </Page>
+  );
+}
+
+function SpectatorSwitch({ session, view, connected }: GameProps) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button disabled={!connected} onClick={() => setAsking(true)}>
+        Switch to spectator mode
+      </Button>
+      {asking && (
+        <ConfirmDialog
+          title="Switch to spectator mode?"
+          action="Become a spectator"
+          disabled={!connected}
+          onConfirm={session.spectate}
+          onClose={() => setAsking(false)}
+        >
+          You will see the correct answers and what everyone types, but you can't answer questions
+          any more.
+          {view.phase === 'question' && ' Your answers in this round will not count.'}
+          {view.phase !== 'lobby' && ' You keep the points from finished rounds.'}{' '}
+          <strong>You can't switch back.</strong>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 

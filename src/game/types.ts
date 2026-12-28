@@ -28,6 +28,11 @@ export interface Player {
   /** Secret known only to the player's browser; lets them resume after a reload. */
   token: string;
   name: string;
+  /**
+   * Set for good once the player becomes a spectator: the first round they no longer play.
+   * Points from earlier rounds stay.
+   */
+  spectatorFrom?: number;
 }
 
 export interface Submission {
@@ -68,12 +73,38 @@ export interface Standing {
   gained: number;
   /** Players with equal points share a rank. */
   rank: number;
+  /** Played earlier rounds but only watches now. */
+  spectator: boolean;
 }
 
 /** The question of a finished round with everyone's answers and points. */
 export interface RoundResult {
   question: Question;
   rows: RoundRow[];
+}
+
+export interface BoardPlayer extends Submission {
+  id: string;
+  name: string;
+  online: boolean;
+  spectator: boolean;
+  /** Whether they play, or played, the current round. */
+  inRound: boolean;
+}
+
+/**
+ * What the moderator and spectators see: the open round with its correct answers and
+ * everyone's input. Later questions are left out.
+ */
+export interface BoardView {
+  phase: Phase;
+  round: number;
+  totalRounds: number;
+  players: BoardPlayer[];
+  question: Question | null;
+  rows: RoundRow[];
+  standings: Standing[];
+  history: RoundResult[];
 }
 
 /** What one player is allowed to see. Correct answers appear only after the round. */

@@ -1,5 +1,5 @@
 import type { Peer, DataConnection } from 'peerjs';
-import type { Answers, PlayerView } from '../game/types';
+import type { Answers, BoardView, PlayerView } from '../game/types';
 import { createPeer, roomPeerId } from './peer';
 import type { HostMessage, PlayerMessage } from './protocol';
 import { Store, randomId, readStorage, writeStorage } from './store';
@@ -21,6 +21,8 @@ interface PlayerSnapshot {
   connected: boolean;
   error: string | null;
   view: PlayerView | null;
+  /** Set instead of `view` once the player is a spectator. */
+  spectating: { board: BoardView; name: string; code: string } | null;
 }
 
 /** Connects a player's browser to the moderator and reconnects when the link drops. */
@@ -34,7 +36,7 @@ export class PlayerSession extends Store<PlayerSnapshot> {
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   constructor(linkCode: string) {
-    super({ status: 'idle', connected: false, error: null, view: null });
+    super({ status: 'idle', connected: false, error: null, view: null, spectating: null });
     const saved = readStorage<Saved>(STORAGE_KEY);
     if (saved && (!linkCode || linkCode === saved.code)) {
       this.credentials = saved;
@@ -56,7 +58,7 @@ export class PlayerSession extends Store<PlayerSnapshot> {
   join = (code: string, name: string) => {
     this.credentials = { code, token: randomId() };
     this.name = name;
-    this.set({ status: 'joining', error: null, view: null });
+    this.set({ status: 'joining', error: null, view: null, spectating: null });
     this.connect();
   };
 
@@ -72,6 +74,9 @@ export class PlayerSession extends Store<PlayerSnapshot> {
 
   sendAnswers = (round: number, answers: Answers, submitted: boolean) =>
     this.send({ type: 'answers', round, answers, submitted });
+
+  /** The moderator's browser decides; the view changes once it has answered. */
+  spectate = () => this.send({ type: 'spectate' });
 
   private send(message: PlayerMessage) {
     if (this.connection?.open) void this.connection.send(JSON.stringify(message));
@@ -132,10 +137,14 @@ export class PlayerSession extends Store<PlayerSnapshot> {
   private receive(message: HostMessage) {
     switch (message.type) {
       case 'state':
-        this.name = undefined;
-        writeStorage(STORAGE_KEY, this.credentials);
-        this.set({ status: 'playing', connected: true, error: null, view: message.view });
+        this.accepted({ view: message.view, spectating: null });
         break;
+      case 'board': {
+        const { board, name } = message;
+        const code = this.credentials?.code ?? '';
+        this.accepted({ view: null, spectating: { board, name, code } });
+        break;
+      }
       case 'rejected':
         this.stop(message.reason);
         break;
@@ -147,6 +156,12 @@ export class PlayerSession extends Store<PlayerSnapshot> {
         this.set({ status: 'replaced' });
         break;
     }
+  }
+
+  private accepted(content: Pick<PlayerSnapshot, 'view' | 'spectating'>) {
+    this.name = undefined;
+    writeStorage(STORAGE_KEY, this.credentials);
+    this.set({ status: 'playing', connected: true, error: null, ...content });
   }
 
   /** A first attempt reports the problem; someone already in the game keeps retrying. */
@@ -165,7 +180,7 @@ export class PlayerSession extends Store<PlayerSnapshot> {
     // A failed first attempt keeps the login of an earlier game.
     if (this.snapshot.status === 'playing') writeStorage(STORAGE_KEY, null);
     this.credentials = null;
-    this.set({ status: 'idle', error, view: null });
+    this.set({ status: 'idle', error, view: null, spectating: null });
   }
 
   private disconnect() {

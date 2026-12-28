@@ -1,14 +1,17 @@
-import type { Answers, PlayerView } from '../game/types';
+import type { Answers, BoardView, PlayerView } from '../game/types';
 
 /** Messages are sent as JSON strings. */
 export type PlayerMessage =
   /** Without a name this only resumes an existing player. */
   | { type: 'hello'; token: string; name?: string }
   | { type: 'answers'; round: number; answers: Answers; submitted: boolean }
+  /** Can't be undone. */
+  | { type: 'spectate' }
   | { type: 'ping' };
 
 export type HostMessage =
   | { type: 'state'; view: PlayerView }
+  | { type: 'board'; board: BoardView; name: string }
   | { type: 'rejected'; reason: string }
   | { type: 'removed' }
   /** The same player opened the quiz in another tab. */
@@ -34,6 +37,8 @@ export function readPlayerMessage(data: unknown): PlayerMessage | null {
   switch (message.type) {
     case 'ping':
       return { type: 'ping' };
+    case 'spectate':
+      return { type: 'spectate' };
     case 'hello': {
       const { token, name } = message;
       const valid =

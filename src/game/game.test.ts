@@ -154,6 +154,65 @@ describe('final overview', () => {
   });
 });
 
+describe('spectators', () => {
+  const nobody = new Set<string>();
+
+  it('keeps earlier points, drops the open round and never plays again', () => {
+    let state = gameWith('Anna', 'Ben');
+    state = engine.saveAnswers(state, 'Anna', 0, answers('Berlin', '3700000'), true);
+    state = engine.saveAnswers(state, 'Ben', 0, answers('', '1'), true);
+    state = engine.nextRound(engine.endRound(state));
+    state = engine.saveAnswers(state, 'Anna', 1, answers('Berlin', '3700000'), true);
+    state = engine.saveAnswers(state, 'Ben', 1, answers('', '1'), true);
+    state = engine.becomeSpectator(state, 'Anna');
+
+    expect(engine.saveAnswers(state, 'Anna', 1, answers('Berlin'), true)).toBe(state);
+    expect(engine.becomeSpectator(state, 'Anna')).toBe(state);
+    state = engine.endRound(state);
+    expect(roundRows(state, 0).map((r) => r.points)).toEqual([4, 0]);
+    expect(roundRows(state, 1).map((r) => [r.name, r.points])).toEqual([['Ben', 1]]);
+    expect(standings(state)).toMatchObject([
+      { name: 'Anna', total: 4, gained: 0, spectator: true },
+      { name: 'Ben', total: 1, gained: 1, spectator: false },
+    ]);
+    state = engine.nextRound(state);
+    expect(pointsDevelopment(gameHistory(state)).map((p) => p.totals)).toEqual([
+      [0, 4, 4],
+      [0, 0, 1],
+    ]);
+
+    state = engine.restart(state);
+    expect(engine.activePlayers(state).map((p) => p.name)).toEqual(['Ben']);
+    expect(standings(state).map((s) => s.name)).toEqual(['Ben']);
+  });
+
+  it('counts the round just finished when switching on the results screen', () => {
+    let state = gameWith('Anna', 'Ben');
+    state = engine.saveAnswers(state, 'Anna', 0, answers('Berlin'), true);
+    state = engine.becomeSpectator(engine.endRound(state), 'Anna');
+    expect(standings(state)[0]).toMatchObject({ name: 'Anna', total: 3, gained: 3 });
+    state = engine.nextRound(state);
+    expect(roundRows(state, 1).map((r) => r.name)).toEqual(['Ben']);
+  });
+
+  it('is not ranked without a finished round, and cannot start a game alone', () => {
+    let state = engine.becomeSpectator(gameWith('Anna', 'Ben'), 'Anna');
+    expect(standings(engine.endRound(state)).map((s) => s.name)).toEqual(['Ben']);
+    state = engine.restart(engine.becomeSpectator(state, 'Ben'));
+    expect(engine.startGame(state)).toBe(state);
+  });
+
+  it('sees the open round but no secrets or later questions', () => {
+    const later = { ...question, question: 'Later question' };
+    let state: GameState = { ...gameWith('Anna', 'Ben'), questions: [question, later] };
+    state = engine.saveAnswers(state, 'Ben', 0, answers('Bonn'), false);
+    const board = engine.boardFor(engine.becomeSpectator(state, 'Anna'), nobody);
+    expect(board.question).toEqual(question);
+    expect(board.players.find((p) => p.name === 'Ben')!.answers.german.text).toBe('Bonn');
+    expect(JSON.stringify(board)).not.toMatch(/t-Ben|t-Anna|Later question/);
+  });
+});
+
 describe('question files', () => {
   it('accepts the bundled questions', () => {
     expect(parseQuestions(bundled).length).toBeGreaterThan(0);

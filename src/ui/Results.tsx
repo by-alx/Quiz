@@ -151,6 +151,7 @@ export function Standings({ standings, title, youId, showGained }: StandingsProp
             >
               {entry.name}
               {entry.playerId === youId && ' (you)'}
+              {entry.spectator && ' (spectator)'}
             </Typography>
             {showGained && (
               <Typography
@@ -176,6 +177,7 @@ export function Standings({ standings, title, youId, showGained }: StandingsProp
 
 export function Winner({ standings }: { standings: Standing[] }) {
   const winners = standings.filter((entry) => entry.rank === 1);
+  if (winners.length === 0) return null;
   const names = new Intl.ListFormat('en').format(winners.map((entry) => entry.name));
   return (
     <Panel

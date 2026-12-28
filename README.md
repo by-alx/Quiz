@@ -12,6 +12,8 @@ A quiz for a moderator and their friends. Every question has a German and an Ita
 3. The moderator starts the quiz, watches the answers come in and ends each round.
 4. Everyone sees the correct answers and the points. After the last round, the winner is shown, followed by a chart of how the points developed and an overview of all answers.
 
+Players can switch to spectator mode for good. Spectators see what the moderator sees, without the controls, and keep the points from rounds they finished.
+
 On the results screen, the moderator can mark a text answer as correct or wrong, for example to accept a typo.
 
 The game runs in the moderator's browser tab, so keep that tab open and the device awake. Reloading is fine: the game and the players come back.

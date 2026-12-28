@@ -4,6 +4,7 @@ import {
   type Country,
   type CountryScore,
   type GameState,
+  type Player,
   type Question,
   type RoundResult,
   type RoundRow,
@@ -68,10 +69,14 @@ export function parseGuess(input: string): number | null {
   return sign * Number(`${whole.replaceAll(grouping, '')}.${digits.slice(decimalAt + 1)}`);
 }
 
+/** Spectators take no part in the rounds after they switched. */
+export const playsRound = (player: Player, round: number) =>
+  player.spectatorFrom === undefined || round < player.spectatorFrom;
+
 export function roundRows(state: GameState, round: number): RoundRow[] {
   const question = state.questions[round];
   if (!question) return [];
-  const entries = state.players.map((player) => ({
+  const entries = state.players.filter((p) => playsRound(p, round)).map((player) => ({
     player,
     answers: state.submissions[round]?.[player.id]?.answers ?? emptyAnswers(),
   }));
@@ -128,15 +133,23 @@ export function pointsDevelopment(
 export function standings(state: GameState): Standing[] {
   const finishedRounds =
     state.phase === 'lobby' ? 0 : state.phase === 'question' ? state.round : state.round + 1;
-  const totals = new Map(state.players.map((p) => [p.id, { total: 0, gained: 0 }]));
+  // Someone who became a spectator before finishing a round isn't ranked.
+  const players = state.players.filter((p) => playsRound(p, 0));
+  const totals = new Map(players.map((p) => [p.id, { total: 0, gained: 0 }]));
   for (let round = 0; round < finishedRounds; round++) {
+    totals.forEach((entry) => (entry.gained = 0));
     for (const row of roundRows(state, round)) {
       const entry = totals.get(row.playerId)!;
       entry.total += row.points;
       entry.gained = row.points;
     }
   }
-  const all = state.players.map((p) => ({ playerId: p.id, name: p.name, ...totals.get(p.id)! }));
+  const all = players.map((p) => ({
+    playerId: p.id,
+    name: p.name,
+    spectator: p.spectatorFrom !== undefined,
+    ...totals.get(p.id)!,
+  }));
   return all
     .map((entry) => ({ ...entry, rank: 1 + all.filter((o) => o.total > entry.total).length }))
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));

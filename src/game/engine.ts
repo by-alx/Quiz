@@ -1,5 +1,5 @@
-import { emptyAnswers, gameHistory, roundRows, standings } from './scoring';
-import type { Answers, Country, GameState, PlayerView, Question } from './types';
+import { emptyAnswers, gameHistory, playsRound, roundRows, standings } from './scoring';
+import type { Answers, BoardView, Country, GameState, Player, PlayerView, Question } from './types';
 
 export const MAX_NAME_LENGTH = 24;
 const MAX_ANSWER_LENGTH = 120;
@@ -35,12 +35,31 @@ export function removePlayer(state: GameState, playerId: string): GameState {
   return { ...state, players: state.players.filter((p) => p.id !== playerId) };
 }
 
+export const isSpectator = (player: Player) => player.spectatorFrom !== undefined;
+
+export const activePlayers = (state: GameState) => state.players.filter((p) => !isSpectator(p));
+
+/**
+ * There is deliberately no way back, because spectators see the correct answers.
+ * Answers in an open round are dropped; points from finished rounds stay.
+ */
+export function becomeSpectator(state: GameState, playerId: string): GameState {
+  const player = state.players.find((p) => p.id === playerId);
+  if (!player || isSpectator(player) || state.phase === 'finished') return state;
+  const spectatorFrom =
+    state.phase === 'lobby' ? 0 : state.phase === 'question' ? state.round : state.round + 1;
+  return {
+    ...state,
+    players: state.players.map((p) => (p === player ? { ...p, spectatorFrom } : p)),
+  };
+}
+
 export function setQuestions(state: GameState, questions: Question[], name: string): GameState {
   return state.phase === 'lobby' ? { ...state, questions, questionsName: name } : state;
 }
 
 export function startGame(state: GameState): GameState {
-  if (state.phase !== 'lobby' || !state.players.length || !state.questions.length) return state;
+  if (state.phase !== 'lobby' || !activePlayers(state).length || !state.questions.length) return state;
   return { ...state, phase: 'question', round: 0, submissions: [], overrides: [] };
 }
 
@@ -53,6 +72,7 @@ export function saveAnswers(
   submitted: boolean,
 ): GameState {
   if (state.phase !== 'question' || state.round !== round) return state;
+  if (!activePlayers(state).some((p) => p.id === playerId)) return state;
   const clean = (country: Country) => ({
     text: answers[country].text.slice(0, MAX_ANSWER_LENGTH),
     guess: answers[country].guess.slice(0, MAX_ANSWER_LENGTH),
@@ -91,9 +111,40 @@ export function nextRound(state: GameState): GameState {
     : { ...state, phase: 'question', round: state.round + 1 };
 }
 
-/** Back to the lobby with the same players and no points. */
+/** Back to the lobby with the same players and no points. Spectators stay spectators. */
 export function restart(state: GameState): GameState {
-  return { ...state, phase: 'lobby', round: 0, submissions: [], overrides: [] };
+  return {
+    ...state,
+    phase: 'lobby',
+    round: 0,
+    submissions: [],
+    overrides: [],
+    players: state.players.map((p) => (isSpectator(p) ? { ...p, spectatorFrom: 0 } : p)),
+  };
+}
+
+const noSubmission = () => ({ answers: emptyAnswers(), submitted: false });
+
+export function boardFor(state: GameState, online: ReadonlySet<string>): BoardView {
+  const inRound = state.phase === 'question' || state.phase === 'results';
+  const submissions = inRound ? (state.submissions[state.round] ?? {}) : {};
+  return {
+    phase: state.phase,
+    round: state.round,
+    totalRounds: state.questions.length,
+    players: state.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      online: online.has(player.id),
+      spectator: isSpectator(player),
+      inRound: inRound && playsRound(player, state.round),
+      ...(submissions[player.id] ?? noSubmission()),
+    })),
+    question: (inRound && state.questions[state.round]) || null,
+    rows: state.phase === 'results' ? roundRows(state, state.round) : [],
+    standings: standings(state),
+    history: gameHistory(state),
+  };
 }
 
 export function viewFor(state: GameState, playerId: string): PlayerView {
@@ -102,13 +153,13 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
   const inRound = state.phase === 'question' || state.phase === 'results';
   const question = inRound ? state.questions[state.round] : undefined;
   const submissions = inRound ? (state.submissions[state.round] ?? {}) : {};
-  const own = submissions[playerId] ?? { answers: emptyAnswers(), submitted: false };
+  const own = submissions[playerId] ?? noSubmission();
   return {
     phase: state.phase,
     round: state.round,
     totalRounds: state.questions.length,
     you: { id: player.id, name: player.name, ...own },
-    players: state.players.map(({ id, name }) => ({
+    players: activePlayers(state).map(({ id, name }) => ({
       id,
       name,
       submitted: submissions[id]?.submitted ?? false,

@@ -1,5 +1,14 @@
 import type { DataConnection, Peer } from 'peerjs';
-import { addPlayer, newGame, removePlayer, saveAnswers, viewFor } from '../game/engine';
+import {
+  addPlayer,
+  becomeSpectator,
+  boardFor,
+  isSpectator,
+  newGame,
+  removePlayer,
+  saveAnswers,
+  viewFor,
+} from '../game/engine';
 import { parseQuestions } from '../game/questions';
 import type { GameState } from '../game/types';
 import bundled from '../questions.json';
@@ -135,12 +144,14 @@ export class HostSession extends Store<HostSnapshot> {
         this.send(connection, { type: 'pong' });
       } else if (message?.type === 'hello' && !playerId) {
         playerId = this.welcome(connection, message.token, message.name);
-      } else if (message?.type === 'answers' && playerId) {
+      } else if ((message?.type === 'answers' || message?.type === 'spectate') && playerId) {
         const id = playerId;
         // A replaced or removed connection no longer speaks for the player.
         if (this.connections.get(id) !== connection) return;
         this.update((state) =>
-          saveAnswers(state, id, message.round, message.answers, message.submitted),
+          message.type === 'spectate'
+            ? becomeSpectator(state, id)
+            : saveAnswers(state, id, message.round, message.answers, message.submitted),
         );
       }
     });
@@ -182,6 +193,11 @@ export class HostSession extends Store<HostSnapshot> {
 
   private updateOnline() {
     this.set({ online: new Set(this.connections.keys()) });
+    // Only spectators see who is online.
+    this.snapshot.state.players.filter(isSpectator).forEach(({ id }) => {
+      const connection = this.connections.get(id);
+      if (connection) this.sendView(id, connection);
+    });
   }
 
   private broadcast() {
@@ -189,7 +205,15 @@ export class HostSession extends Store<HostSnapshot> {
   }
 
   private sendView(id: string, connection: DataConnection) {
-    this.send(connection, { type: 'state', view: viewFor(this.snapshot.state, id) });
+    const { state, online } = this.snapshot;
+    const player = state.players.find((p) => p.id === id);
+    if (!player) return;
+    this.send(
+      connection,
+      isSpectator(player)
+        ? { type: 'board', board: boardFor(state, online), name: player.name }
+        : { type: 'state', view: viewFor(state, id) },
+    );
   }
 
   private send(connection: DataConnection, message: HostMessage) {
